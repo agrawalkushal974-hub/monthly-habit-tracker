@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Habit Tracker Pro</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f4f6f8; margin:0; padding:20px; }
+    h1 { text-align:center; }
+    .container { max-width:1200px; margin:auto; background:#fff; padding:20px; border-radius:8px; }
+    table { width:100%; border-collapse: collapse; margin-top:20px; }
+    th, td { border:1px solid #ddd; padding:6px; text-align:center; font-size:12px; }
+    th { background:#2c3e50; color:#fff; }
+    .habit { text-align:left; font-weight:bold; }
+    button { padding:8px 12px; margin:10px 0; cursor:pointer; }
+    .progress-bar { height:20px; background:#ddd; border-radius:10px; overflow:hidden; }
+    .progress-fill { height:100%; background:#27ae60; width:0%; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Monthly Habit Tracker</h1>
+
+    <button onclick="addHabit()">Add Habit</button>
+
+    <table id="habitTable">
+      <thead>
+        <tr>
+          <th>Habit</th>
+          <script>
+            for(let d=1; d<=30; d++) document.write(`<th>${d}</th>`);
+          </script>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <h3>Overall Progress</h3>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <p id="progressText">0%</p>
+
+    <canvas id="progressChart"></canvas>
+  </div>
+
+<script>
+let habits = JSON.parse(localStorage.getItem('habits')) || [];
+
+function save() {
+  localStorage.setItem('habits', JSON.stringify(habits));
+}
+
+function render() {
+  const tbody = document.querySelector('#habitTable tbody');
+  tbody.innerHTML = '';
+  habits.forEach((h, hi) => {
+    const row = document.createElement('tr');
+    let html = `<td class='habit'>${h.name}</td>`;
+    for(let d=0; d<30; d++){
+      html += `<td><input type='checkbox' ${h.days[d]?'checked':''} onchange='toggle(${hi},${d})'></td>`;
+    }
+    row.innerHTML = html;
+    tbody.appendChild(row);
+  });
+  updateProgress();
+}
+
+function addHabit(){
+  const name = prompt('Habit name');
+  if(!name) return;
+  habits.push({name, days:Array(30).fill(false)});
+  save(); render();
+}
+
+function toggle(h,d){
+  habits[h].days[d] = !habits[h].days[d];
+  save(); updateProgress();
+}
+
+function updateProgress(){
+  let total=0, done=0;
+  habits.forEach(h=>h.days.forEach(v=>{total++; if(v) done++;}));
+  const percent = total?Math.round(done/total*100):0;
+  document.getElementById('progressFill').style.width = percent+'%';
+  document.getElementById('progressText').innerText = percent+'%';
+  drawChart();
+}
+
+let chart;
+function drawChart(){
+  const ctx = document.getElementById('progressChart');
+  const daily = Array(30).fill(0);
+  habits.forEach(h=>h.days.forEach((v,i)=>{ if(v) daily[i]++; }));
+  if(chart) chart.destroy();
+  chart = new Chart(ctx,{type:'line',data:{labels:[...Array(30).keys()].map(i=>i+1),datasets:[{data:daily}]}});
+}
+
+render();
+</script>
+</body>
+</html>
